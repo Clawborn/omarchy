@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "local.hourly-chime",
+  "name": "整点提醒",
+  "version": "1.0.0",
+  "description": "复古钟鸣与半透明全屏整点提醒",
+  "kinds": ["bar-widget"],
+  "entryPoints": {"barWidget": "BarWidget.qml"},
+  "barWidget": {"displayName": "整点提醒", "category": "Time", "allowMultiple": false}
+}
