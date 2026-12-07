@@ -32,6 +32,8 @@ hl = {
   end,
   exec_scheduled_prop_refresh_immediately = function() end,
   exec_cmd = function(cmd, rules) table.insert(spawned, { cmd = cmd, rules = rules }) end,
+  window_rule = function() end,
+  timer = function() return { set_enabled = function() end } end,
 }
 
 dofile(os.getenv("OMARCHY_PATH") .. "/default/hypr/bootstrap.lua")
@@ -314,11 +316,16 @@ hl = {
   exec_cmd = function() end,
   get_cursor_pos = function() return { x = cursor.x, y = cursor.y } end,
   is_key_down = function(key) return keys[key] == true end,
-  timer = function(callback)
+  -- The drag's poll is the 16 ms timer; the glow's key watch is another.
+  timer = function(callback, options)
+    if options.timeout ~= 16 then
+      return { set_enabled = function() end }
+    end
     poll.tick = callback
     function poll:set_enabled(enabled) self.enabled = enabled end
     return poll
   end,
+  window_rule = function() end,
 }
 
 dofile(os.getenv("OMARCHY_PATH") .. "/default/hypr/bootstrap.lua")

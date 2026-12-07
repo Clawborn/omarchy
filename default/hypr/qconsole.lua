@@ -72,6 +72,7 @@ local function cover(side, bottom)
     -- is already set apart by the dimming behind it. The one exception is a
     -- drag, which needs to show where the edges are.
     no_border = not resizing,
+    border_size = resizing and 4 or 0,
   })
 
   return true
@@ -325,6 +326,71 @@ local function start_resize()
   poll = poll or hl.timer(follow, { timeout = 16, type = "repeat" })
   poll:set_enabled(true)
 end
+
+-- Rain's flourish, kept out of the upstream PR: a cyan and violet sweep that
+-- spins around the console while Super+Shift is held over it, and through the
+-- drag. The dark stops leave a bright band travelling round the panel.
+hl.window_rule({
+  name = "qconsole-resize-gradient",
+  match = { workspace = CONSOLE, float = false },
+  border_color = {
+    colors = { "rgba(164583db)", "rgba(27c9fffa)", "rgba(c6fffaff)", "rgba(a761fffa)", "rgba(521d8adb)" },
+    angle = 35,
+  },
+})
+
+local spinning = false
+local function spin(on)
+  if spinning == on then
+    return
+  end
+  spinning = on
+  -- Hyprland's border angle animation is shared, so it only loops while the
+  -- console is lit and goes back to the default after.
+  if on then
+    hl.animation({ leaf = "borderangle", enabled = true, speed = 13, bezier = "linear", style = "loop" })
+  else
+    hl.animation({ leaf = "borderangle", enabled = false, speed = 1, bezier = "default" })
+  end
+end
+
+local glow = hl.timer(function()
+  local ws = hl.get_workspace(CONSOLE)
+  local monitor = ws and ws.visible and ws.monitor
+  local lit = drag ~= nil
+  if not lit and monitor and monitor.position and panel and tiled() > 0
+    and held("Super_L", "Super_R") and held("Shift_L", "Shift_R") then
+    local cursor = hl.get_cursor_pos()
+    local x, y = cursor.x - monitor.position.x - panel.left, cursor.y - monitor.position.y - panel.top
+    lit = x >= 0 and x <= panel.wide and y >= 0 and y <= panel.tall
+  end
+  lit = lit and monitor ~= nil
+
+  spin(lit)
+  if resizing ~= lit then
+    resizing = lit
+    if cover(beside, below) then
+      hl.exec_scheduled_prop_refresh_immediately()
+    end
+  end
+end, { timeout = 40, type = "repeat" })
+
+-- Watch the keys only while the console is on screen.
+local function watch()
+  local ws = hl.get_workspace(CONSOLE)
+  local visible = ws and ws.visible == true
+  glow:set_enabled(visible)
+  if not visible then
+    spin(false)
+  end
+end
+watch()
+hl.on("workspace.special_active", function(ws, mon)
+  if ws and ws.name == CONSOLE then
+    refit(mon)
+  end
+  watch()
+end)
 
 -- Bound to Super+Shift and the left button in bindings/tiling.lua, beside the
 -- console's other bindings.
